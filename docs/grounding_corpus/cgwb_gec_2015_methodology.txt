@@ -1,0 +1,14 @@
+According to the Central Ground Water Board (CGWB), Ministry of Jal Shakti, Government of India, the Ground Water Resource Estimation Committee 2015 (GEC-2015) guidelines define the following criteria for groundwater categorization:
+
+1. Stage of Ground Water Extraction (SoE):
+The Stage of Ground Water Extraction is defined as the ratio of annual groundwater draft to net annual groundwater availability, expressed as a percentage:
+Stage of Extraction (%) = (Annual Ground Water Draft / Annual Extractable Ground Water Resource) * 100
+
+2. Categorization Thresholds:
+- Safe: Stage of extraction is <= 65% with no significant long-term decline trend in pre-monsoon or post-monsoon water levels.
+- Semi-Critical: Stage of extraction is > 65% and <= 85% with some decline trends observed in water levels.
+- Critical: Stage of extraction is > 85% and <= 100% with significant decline trends in water levels.
+- Over-Exploited: Stage of extraction is > 100% with severe and persistent decline in groundwater levels.
+
+3. Administrative Guidelines:
+In Over-Exploited blocks, no new borewells or tube wells are permitted for commercial/industrial purposes. Any existing industrial extraction must show 100% artificial recharge compliance.

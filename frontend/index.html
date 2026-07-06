@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JalDrishti — Water Decision Intelligence</title>
+  
+  <!-- SEO Tags -->
+  <meta name="description" content="AI-Powered Multimodal Decision Platform for Water Allocation and Scarcity Mitigation.">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/water-icon-192.png">
+
+  <!-- Style Fonts matching attached reference -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Mulish:wght@300;400;600;700;900&display=swap">
+</head>
+<body style="margin: 0; background-color: #0b0f19; color: #f3f4f6; font-family: 'Poppins', sans-serif; overflow-x: hidden;">
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('Service Worker Registered successfully', reg.scope))
+          .catch(err => console.log('Service Worker Registration failed', err));
+      });
+    }
+  </script>
+</body>
+</html>

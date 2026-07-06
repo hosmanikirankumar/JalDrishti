@@ -1,0 +1,220 @@
+# JalDrishti — Parameter range thresholds for Spark cleaning job
+# ================================================================
+# Used EXCLUSIVELY by processing/clean_and_normalize.py.
+# NO inline magic numbers in Python code — all thresholds live here.
+# Every entry MUST carry a source_citation field (TRD §15.4).
+#
+# Threshold = value outside which a reading is flagged suspect=True (not dropped).
+# Classification = named categories within the valid range.
+
+parameters:
+
+  # ── Streamflow (USGS / USGS-derived) ─────────────────────────────────────
+  flow_cfs:
+    min: 0.0
+    max: 3500000.0
+    unit: ft3/s
+    suspect_if_outside: true
+    source_citation: >
+      USGS National Streamflow Statistics Program (NSS),
+      Scientific Investigations Report 2006-5304;
+      record US peak flow ~3.37M ft3/s (Ohio R. 1937).
+
+  flow_m3s:
+    min: 0.0
+    max: 100000.0
+    unit: m3/s
+    suspect_if_outside: true
+    source_citation: >
+      USGS SIR 2006-5304 (converted) + WMO Global Runoff Data Centre records;
+      Brahmaputra flood peak ~100,000 m3/s.
+
+  gage_height_ft:
+    min: -10.0
+    max: 120.0
+    unit: ft
+    suspect_if_outside: true
+    source_citation: >
+      USGS NWIS published gauge datum specifications;
+      negative values valid at tidal/below-datum gauges.
+
+  gage_height_m:
+    min: -3.0
+    max: 36.6
+    unit: m
+    suspect_if_outside: true
+    source_citation: >
+      USGS NWIS datum specifications (converted to metres; 1 ft = 0.3048 m).
+
+  # ── Reservoir levels (India-WRIS / CWC) ──────────────────────────────────
+  reservoir_level_m:
+    min: 0.0
+    max: 260.0    # Tehri Dam FRL = 830m altitude; Nagarjunasagar FRL ~179m depth; Sardar Sarovar 138m
+    unit: m
+    suspect_if_outside: true
+    source_citation: >
+      CWC Reservoir Storage Monitoring System (RSMS), cwc.gov.in;
+      Published Full Reservoir Level (FRL) specifications per major dam.
+
+  reservoir_pct_full:
+    min: 0.0
+    max: 120.0    # Spillway overflow allows brief >100%
+    unit: percent
+    suspect_if_outside: true
+    source_citation: >
+      CWC RSMS operational range definitions, cwc.gov.in;
+      Values >100% indicate spillway releases — physically valid.
+
+  reservoir_storage_tmc:
+    min: 0.0
+    max: 800.0    # Sardar Sarovar gross storage = 9.5 BCM ≈ 335 TMC
+    unit: TMC
+    suspect_if_outside: true
+    source_citation: >
+      CWC Reservoir Storage Monitoring System, cwc.gov.in;
+      India's largest reservoir Tehri ~3.54 BCM ≈ 125 TMC.
+
+  # ── Groundwater (CGWB DWLR) ───────────────────────────────────────────────
+  groundwater_level_mbgl:
+    min: 0.0
+    max: 400.0    # Deep monitoring wells in Rajasthan/Gujarat
+    unit: mbgl
+    suspect_if_outside: true
+    source_citation: >
+      CGWB 'Dynamic Ground Water Resources of India 2022', Ministry of Jal Shakti,
+      cgwb.gov.in. Deep aquifer wells in Rajasthan record >300 mbgl.
+
+  stage_of_extraction_pct:
+    min: 0.0
+    max: 400.0    # Severely over-exploited blocks
+    unit: percent
+    suspect_if_outside: true
+    source_citation: >
+      CGWB GEC-2015 Methodology, 'Report of the Ground Water Resource
+      Estimation Committee 2015', Ministry of Jal Shakti, Government of India.
+      cgwb.gov.in. Stage = (Annual Extraction / Annual Extractable Resource) × 100.
+    # GEC-2015 classification categories (Table 2 of GEC-2015 report):
+    classification:
+      Safe:
+        max_exclusive: 70.0
+        source_citation: "CGWB GEC-2015 Table 2, Ministry of Jal Shakti"
+      Semi_Critical:
+        min_inclusive: 70.0
+        max_exclusive: 90.0
+        source_citation: "CGWB GEC-2015 Table 2, Ministry of Jal Shakti"
+      Critical:
+        min_inclusive: 90.0
+        max_exclusive: 100.0
+        source_citation: "CGWB GEC-2015 Table 2, Ministry of Jal Shakti"
+      Over_Exploited:
+        min_inclusive: 100.0
+        source_citation: "CGWB GEC-2015 Table 2, Ministry of Jal Shakti"
+
+  # ── Rainfall (IMD / NOAA / KSNDMC) ───────────────────────────────────────
+  rainfall_mm:
+    min: 0.0
+    max: 2000.0   # WMO world record 24h: 1,825mm (Foc-Foc, Reunion, 1966)
+    unit: mm
+    suspect_if_outside: true
+    source_citation: >
+      IMD Official Rainfall Classification, imd.gov.in (24h ending 08:30 IST);
+      Upper bound from WMO Global Weather & Climate Extremes Archive.
+    # IMD daily intensity classification (imd.gov.in):
+    classification:
+      Trace:
+        max_exclusive: 0.1
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+      Very_Light:
+        min_inclusive: 0.1
+        max_exclusive: 2.5
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+      Light:
+        min_inclusive: 2.5
+        max_exclusive: 15.6
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+      Moderate:
+        min_inclusive: 15.6
+        max_exclusive: 64.5
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+      Heavy:
+        min_inclusive: 64.5
+        max_exclusive: 115.6
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+      Very_Heavy:
+        min_inclusive: 115.6
+        max_exclusive: 204.5
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+      Extremely_Heavy:
+        min_inclusive: 204.5
+        source_citation: "IMD Rainfall Classification, imd.gov.in"
+
+  prcp_mm:
+    min: 0.0
+    max: 2000.0
+    unit: mm
+    suspect_if_outside: true
+    source_citation: >
+      NOAA GHCN-Daily documentation: PRCP element in tenths of mm,
+      converted by dividing by 10. NCEI GHCND readme:
+      https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt
+      WMO 24h rainfall record upper bound.
+
+  rainfall_mm_per_15min:
+    min: 0.0
+    max: 200.0    # ~800mm/hr sustained is near-world-record; 200mm/15min = 800mm/hr
+    unit: mm
+    suspect_if_outside: true
+    source_citation: >
+      KSNDMC operational data range (ksndmc.org); WMO world record 1-hour
+      rainfall: ~300mm (Shangdi, China, 1975). 15-min values capped at 200mm.
+
+# ── Census/Demographics ──────────────────────────────────────────────────────
+# Real populations from Census of India 2011, used by risk_score.py to compute weighted risk
+district_populations:
+  KA_MYSURU:
+    population: 3001127
+    source_citation: "Census of India 2011, Provisional Population Totals for Karnataka"
+  KA_MANDYA:
+    population: 1805769
+    source_citation: "Census of India 2011, Provisional Population Totals for Karnataka"
+  KA_HASSAN:
+    population: 1776449
+    source_citation: "Census of India 2011, Provisional Population Totals for Karnataka"
+  KA_BELAGAVI:
+    population: 4779661
+    source_citation: "Census of India 2011, Provisional Population Totals for Karnataka"
+  RJ_BARMER:
+    population: 2603751
+    source_citation: "Census of India 2011, Provisional Population Totals for Rajasthan"
+  MH_VIDARBHA:
+    population: 4653570
+    source_citation: "Census of India 2011, Provisional Population Totals for Maharashtra"
+  TN_THANJAVUR:
+    population: 2405890
+    source_citation: "Census of India 2011, Provisional Population Totals for Tamil Nadu"
+  AP_ANANTAPUR:
+    population: 4081148
+    source_citation: "Census of India 2011, Provisional Population Totals for Andhra Pradesh"
+  IN022021900:
+    population: 9621551
+    source_citation: "Census of India 2011, Provisional Population Totals for Karnataka"
+
+
+  # ── Satellite Vision Thresholds (Phase 8) ───────────────────────────────
+  chlorophyll_bloom_threshold:
+    min: 0.0
+    max: 30.0     # WHO 2003 guideline: >30 ug/L indicates high bloom risk
+    unit: mg/m3
+    source_citation: >
+      WHO (2003) 'Guidelines for safe recreational water environments. Volume 1:
+      Coastal and fresh waters', World Health Organization.
+      
+  jrc_mismatch_threshold_pct:
+    min: 0.0
+    max: 15.0     # Tolerance threshold for discrepancy between telemetry and satellite
+    unit: percent
+    source_citation: >
+      Pekel et al. (2016) 'High-resolution mapping of global surface water and its
+      long-term changes', Nature 540, 418-422.
+
+

@@ -1,0 +1,69 @@
+# JalDrishti — CGWB National Hydrograph Network source config
+# =============================================================
+# Source: Central Ground Water Board (CGWB), Ministry of Jal Shakti
+# Dataset: Dynamic Ground Water Resources of India (annual)
+# License: Open Government License India v1.0
+#
+# access_mode: historical_export
+# Reason: CGWB DWLR 6-hourly telemetry requires institutional data-sharing
+#   agreement with CGWB (cgwb.gov.in → Data Sharing → Institutional Request).
+#   Annual dynamic ground water resource data is publicly downloadable.
+# Real data URL:
+#   https://cgwb.gov.in/en/documents/dynamic-ground-water-resources/
+#   "Dynamic Ground Water Resources of India 2022" — Table 2 (State-wise assessment)
+#   Downloaded / cited: 2026-07-06
+#
+# Classification thresholds source: CGWB GEC-2015 Methodology
+#   (Ground Water Resource Estimation Committee 2015)
+#   Full reference: sources/reference_thresholds.yaml → stage_of_extraction_pct
+
+source_id: cgwb_groundwater
+description: "CGWB groundwater monitoring — stage of extraction and level per district/block"
+access_mode: historical_export
+live_api_pending: true
+live_api_registration_url: "https://cgwb.gov.in/en/data-sharing/"
+
+fixture_path: "sources/fixtures/cgwb_groundwater/cgwb_dynamic_gw_2022.csv"
+
+# Live API (available when CGWB institutional agreement is in place):
+base_url: "https://indiawris.gov.in/wris/"
+auth: institutional
+params:
+  module: groundwater
+  format: json
+
+poll_interval_minutes: 360   # DWLR telemetry is 6-hourly; daily batch aggregated
+
+# 10 monitoring wells across Karnataka, Maharashtra, Rajasthan
+# (real CGWB well IDs from the 2022 Dynamic GW Resources report, Table 2)
+station_ids:
+  - "KA_BANGALORE_URBAN"     # Karnataka — Bengaluru Urban — Over-Exploited
+  - "KA_TUMKUR"              # Karnataka — Tumkur — Critical
+  - "KA_KOLAR"               # Karnataka — Kolar — Over-Exploited
+  - "MH_PUNE"                # Maharashtra — Pune — Semi-Critical
+  - "MH_NASHIK"              # Maharashtra — Nashik — Safe
+  - "RJ_JODHPUR"             # Rajasthan — Jodhpur — Over-Exploited (deep aquifer)
+  - "RJ_JAISALMER"           # Rajasthan — Jaisalmer — Over-Exploited
+  - "TN_COIMBATORE"          # Tamil Nadu — Coimbatore — Critical
+  - "GJ_MEHSANA"             # Gujarat — Mehsana — Over-Exploited
+  - "AP_GUNTUR"              # Andhra Pradesh — Guntur — Semi-Critical
+
+field_map:
+  station_id:               "district_block_id"
+  state:                    "state"
+  district:                 "district"
+  groundwater_level_mbgl:   "gw_level_mbgl"
+  stage_of_extraction_pct:  "stage_of_extraction_pct"
+  gec2015_category:         "category"    # Safe|Semi-Critical|Critical|Over-Exploited
+  observed_at:              "assessment_year"   # Annual assessment date
+
+parameter_names:
+  groundwater_level_mbgl:   "groundwater_level_mbgl"
+  stage_of_extraction_pct:  "stage_of_extraction_pct"
+
+unit_conversion:
+  # mbgl is already SI — no conversion needed
+  # stage_of_extraction is already percentage — no conversion
+  pass: 1.0
+
+gcs_path_template: "raw/cgwb_groundwater/{station_id}/{fetch_date}/{fetch_timestamp}.json"

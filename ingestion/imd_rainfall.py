@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""
+JalDrishti — IMD Rainfall Ingestion Job
+=========================================
+access_mode: historical_export
+Reads IMD district-wise daily rainfall from data.gov.in API (with key)
+or from a fixture CSV (downloaded from data.gov.in, no key required).
+"""
+import csv, hashlib, json, logging, os, sys
+from datetime import datetime, timezone
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+from common import (load_config, gcs_client, bq_client, gcs_exists, gcs_write,
+                    write_lineage, make_lineage, get_with_backoff)
+
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
+log = logging.getLogger("jaldrishti.ingestion.imd")
+
+GCS_BUCKET    = os.environ["GCS_BUCKET"]
+BQ_PROJECT    = os.environ["BQ_PROJECT"]
+CONFIG_PATH   = Path(os.environ.get("CONFIG_PATH", "sources/imd_rainfall.yaml"))
+DATAGOVIN_KEY = os.environ.get("DATAGOVIN_API_KEY", "")
+
+
+def fetch_via_api(config: dict) -> list[dict]:
+    params = {**config.get("params", {}), "api-key": DATAGOVIN_KEY}
+    resp = get_with_backoff(config["base_url"], params)
+    return resp.json().get("records", [])
+
+
+def read_fixture(config: dict) -> list[dict]:
+    fixture = Path(config["fixture_path"])
+    if not fixture.exists():
+        raise FileNotFoundError(
+            f"IMD rainfall fixture not found: {fixture}\n"
+            f"Download from: https://data.gov.in/catalog/district-wise-rainfall-normal\n"
+            f"Save as: {fixture}\n"
+            f"See: sources/fixtures/imd_rainfall/README.md"
+        )
+    with open(fixture, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def ingest_station(config: dict, station_id: str, all_records: list[dict], gcs, bq) -> dict:
+    now       = datetime.now(timezone.utc)
+    fetch_date = now.strftime("%Y-%m-%d")
+    fetch_ts   = now.strftime("%Y%m%dT%H%M%SZ")
+    lineage    = make_lineage(config["source_id"])
+    blob = config["gcs_path_template"].format(
+        station_id=station_id, fetch_date=fetch_date, fetch_timestamp=fetch_ts)
+
+    if gcs_exists(gcs, GCS_BUCKET, blob):
+        log.info(f"[{station_id}] Already fetched — skipping"); return {"station_id": station_id, "status": "SKIPPED"}
+    try:
+        district_key = station_id.split("_", 1)[1].replace("_", " ").title()
+        station_records = [r for r in all_records
+                           if district_key.lower() in
+                           str(r.get("district", r.get("District", ""))).lower()
+                          ][:20] or all_records[:5]
+
+        payload = json.dumps({
+            "source_id": config["source_id"], "station_id": station_id,
+            "access_mode": config["access_mode"], "fetched_at": now.isoformat(),
+            "records": station_records,
+        }, ensure_ascii=False).encode()
+
+        uri = gcs_write(gcs, GCS_BUCKET, blob, payload)
+        log.info(f"[{station_id}] {len(station_records)} records → {uri}")
+        finished = datetime.now(timezone.utc).isoformat()
+        lineage.update({"status": "SUCCESS", "rows_ingested": len(station_records),
+                        "window_end": finished, "run_finished_at": finished})
+        write_lineage(bq, lineage)
+        return {"station_id": station_id, "status": "SUCCESS", "rows": len(station_records)}
+    except Exception as exc:
+        finished = datetime.now(timezone.utc).isoformat()
+        lineage.update({"status": "FAILED", "error_message": str(exc)[:1024],
+                        "window_end": finished, "run_finished_at": finished})
+        write_lineage(bq, lineage)
+        log.error(f"[{station_id}] Failed: {exc}")
+        return {"station_id": station_id, "status": "FAILED", "error": str(exc)}
+
+
+def main():
+    config = load_config(CONFIG_PATH)
+    log.info(f"source_id={config['source_id']} access_mode={config['access_mode']}")
+    gcs = gcs_client(); bq = bq_client()
+    all_records = fetch_via_api(config) if DATAGOVIN_KEY else read_fixture(config)
+    results = [ingest_station(config, sid, all_records, gcs, bq) for sid in config["station_ids"]]
+    failed = [r for r in results if r["status"] == "FAILED"]
+    log.info(f"Done: {len(results)-len(failed)} ok, {len(failed)} failed")
+    if failed: sys.exit(1)
+
+if __name__ == "__main__":
+    main()

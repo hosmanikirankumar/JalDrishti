@@ -1,0 +1,65 @@
+# JalDrishti — IMD Rainfall source config
+# =========================================
+# Source: India Meteorological Department (IMD)
+# Dataset: District-wise daily rainfall via data.gov.in
+# License: Open Government License India v1.0
+#
+# access_mode: historical_export
+# Reason: IMD direct API requires registration at imd.gov.in.
+#   data.gov.in hosts publicly downloadable IMD district rainfall datasets
+#   with no API key required for CSV downloads.
+# Real data URLs:
+#   District-wise actual vs normal rainfall (data.gov.in):
+#     https://data.gov.in/catalog/district-wise-rainfall-normal
+#   IMD rainfall classification thresholds: https://imd.gov.in
+#     (documented in sources/reference_thresholds.yaml → rainfall_mm)
+#   Checked: 2026-07-06
+
+source_id: imd_rainfall
+description: "IMD district-wise daily rainfall — actual vs normal, via data.gov.in"
+access_mode: historical_export
+live_api_pending: true
+live_api_registration_url: "https://imd.gov.in"
+
+fixture_path: "sources/fixtures/imd_rainfall/imd_district_rainfall.csv"
+
+# Live API (when DATAGOVIN_API_KEY is set; dataset ID from data.gov.in)
+base_url: "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+auth: api_key_env   # env var: DATAGOVIN_API_KEY
+params:
+  format: json
+  limit: 1000
+
+poll_interval_minutes: 1440   # IMD daily update
+
+# 8 districts covering key basin pilots (Karnataka + drought-prone regions)
+station_ids:
+  - "KA_MYSURU"        # Karnataka — Cauvery basin pilot
+  - "KA_MANDYA"        # Karnataka — Cauvery irrigation command area
+  - "KA_HASSAN"        # Karnataka — Western Ghats rainfall source
+  - "KA_BELAGAVI"      # Karnataka — Krishna basin
+  - "RJ_BARMER"        # Rajasthan — chronically drought-prone
+  - "MH_VIDARBHA"      # Maharashtra — historically drought-declared
+  - "TN_THANJAVUR"     # Tamil Nadu — Cauvery delta (tail-end)
+  - "AP_ANANTAPUR"     # Andhra Pradesh — India's most drought-prone district
+
+field_map:
+  station_id:         "district_code"
+  district_name:      "district"
+  state:              "state"
+  rainfall_mm:        "actual_rainfall_mm"
+  normal_mm:          "normal_rainfall_mm"
+  departure_pct:      "departure_pct"
+  observed_at:        "date"
+
+parameter_names:
+  rainfall_mm:        "rainfall_mm"
+  normal_mm:          "normal_rainfall_baseline_mm"
+  departure_pct:      "rainfall_departure_pct"
+
+unit_conversion:
+  # mm is the canonical unit; stored as-is
+  # Classification applied by Spark job from reference_thresholds.yaml
+  mm_to_m: 0.001    # for joining with flow data (not applied to stored value)
+
+gcs_path_template: "raw/imd_rainfall/{station_id}/{fetch_date}/{fetch_timestamp}.json"

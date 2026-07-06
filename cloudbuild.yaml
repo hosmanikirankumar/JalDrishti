@@ -1,0 +1,32 @@
+steps:
+  # Step 1: Linting
+  - name: 'python:3.10-slim'
+    id: 'lint'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install flake8
+        # Run flake8 excluding tests, fixtures, and hidden directories
+        flake8 --exclude=tests,fixtures,.agents,.git,__pycache__,infra,frontend .
+
+  # Step 2: Anti-Hardcoding Policy Scan
+  - name: 'python:3.10-slim'
+    id: 'anti-hardcoding-scan'
+    entrypoint: 'python'
+    args: ['scripts/anti_hardcoding_scan.py']
+
+  # Step 3: Unit Tests
+  - name: 'python:3.10-slim'
+    id: 'unit-tests'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install pytest
+        # Run unit tests
+        if [ -d "tests" ]; then
+          pytest tests/
+        else
+          echo "No tests directory found, skipping."
+        fi

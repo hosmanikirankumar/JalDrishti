@@ -1,0 +1,54 @@
+# JalDrishti — USGS Water Services source config
+# Source: USGS National Water Information System (NWIS) — Instantaneous Values API
+# API docs: https://waterservices.usgs.gov/docs/instantaneous-values/
+# No API key required. Public domain data.
+#
+# The 3 station_ids below were verified active against the live API on 2026-07-06T10:37Z.
+# Readings at verification time:
+#   01646500 — Potomac River near Washington DC, Little Falls: 1890 ft3/s, gage 2.80 ft
+#   09380000 — Colorado River at Lees Ferry, AZ:              7370 ft3/s, gage 7.87 ft
+#   14211720 — Willamette River at Portland, OR:             14100 ft3/s, gage 3.79 ft
+
+source_id: usgs_streamflow
+description: "USGS NWIS instantaneous values — streamflow (00060) and gauge height (00065)"
+base_url: "https://waterservices.usgs.gov/nwis/iv/"
+auth: none
+
+station_ids:
+  - "01646500"   # Potomac River near Washington DC, Little Falls Pump Sta
+  - "09380000"   # Colorado River at Lees Ferry, AZ
+  - "14211720"   # Willamette River at Portland, OR
+
+params:
+  format: json
+  parameterCd: "00060,00065"
+  siteStatus: active
+
+poll_interval_minutes: 60
+
+# field_map: dotpath into the USGS JSON response at the timeSeries[] element level.
+# Verified against live API response shape on 2026-07-06T10:37Z.
+# Array indices use [N] notation; resolved by ingestion/load_to_bigquery.py:get_nested().
+field_map:
+  station_id:      "sourceInfo.siteCode[0].value"
+  site_name:       "sourceInfo.siteName"
+  parameter_cd:    "variable.variableCode[0].value"
+  unit:            "variable.unit.unitCode"
+  no_data_value:   "variable.noDataValue"
+  observed_value:  "values[0].value[0].value"
+  quality_flag:    "values[0].value[0].qualifiers[0]"
+  observed_at:     "values[0].value[0].dateTime"
+
+# Canonical parameter names for BigQuery raw_observations.parameter column
+parameter_names:
+  "00060": "flow_cfs"
+  "00065": "gage_height_ft"
+
+# Unit conversions to SI; cited source for conversion factors.
+# source_citation: NIST Special Publication 811 (2008), Table B.8
+unit_conversion:
+  flow_cfs_to_cms: 0.0283168    # 1 ft³/s = 0.0283168 m³/s
+  ft_to_m: 0.3048               # 1 ft = 0.3048 m
+
+# GCS raw object path template (TRD §4 idempotency key)
+gcs_path_template: "raw/usgs_streamflow/{station_id}/{fetch_date}/{fetch_timestamp}.json"

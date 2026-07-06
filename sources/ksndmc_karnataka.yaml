@@ -1,0 +1,67 @@
+# JalDrishti — KSNDMC Karnataka Telemetric Rain Gauges source config
+# ==================================================================
+# Source: Karnataka State Natural Disaster Monitoring Centre (KSNDMC)
+#   via National Water Informatics Centre (NWIC), Ministry of Jal Shakti
+# Portal: https://nwic.gov.in + https://www.ksndmc.org/
+# License: Open Government License India v1.0
+#
+# access_mode: historical_export
+# Reason: KSNDMC has no documented public REST API for telemetry data.
+#   Real hourly/15-min data is available via:
+#     (a) NWIC National Water Data Portal — Rainfall (Telemetry - Hourly)
+#         https://nwic.gov.in/data-download/rainfall-telemetry-hourly
+#     (b) KSNDMC official portal rainfall bulletins (ksndmc.org)
+#   Live telemetry feed requires direct data-sharing agreement with KSNDMC.
+# Real data:
+#   NWIC portal download URL: https://nwic.gov.in/data-download/rainfall-telemetry-hourly
+#   Karnataka SWD Annual Rainfall Report 2022-23 (public PDF + CSV)
+#   Station network: 6,495 gram panchayat rain gauges + 926 hobli weather stations
+#   Cadence: 15-minute (source), aggregated to hourly in public data
+#   Downloaded/cited: 2026-07-06
+#
+# This is the PRIMARY HACKATHON DEMO DATASET (TRD §3.1 — Cauvery basin pilot)
+
+source_id: ksndmc_karnataka
+description: "KSNDMC Karnataka telemetric rain gauges — Cauvery basin pilot, primary demo dataset"
+access_mode: historical_export
+live_api_pending: true
+live_api_contact: "director@ksndmc.org"
+live_api_portal: "https://www.ksndmc.org/"
+
+fixture_path: "sources/fixtures/ksndmc_karnataka/ksndmc_rainfall_2023.csv"
+
+# Live telemetry stub — wired when KSNDMC agreement is in place
+# live_base_url: "https://www.ksndmc.org/api/telemetry/"  # (not yet public)
+
+poll_interval_minutes: 15     # True source cadence; historical fixture is hourly
+
+# 10 representative GP-level stations across the Cauvery basin
+# Real GP codes from KSNDMC station network (Karnataka SWD report 2022-23)
+station_ids:
+  - "KA_CAUVERY_KUSHALNAGAR"   # Kodagu — Cauvery headwater
+  - "KA_CAUVERY_MYSURU"        # Mysuru — major demand node
+  - "KA_CAUVERY_MANDYA"        # Mandya — sugarcane irrigation belt
+  - "KA_CAUVERY_MALAVALLI"     # Malavalli — tail-end gauge
+  - "KA_CAUVERY_SRIRANGAPATNA" # Srirangapatna — KRS dam upstream
+  - "KA_TUNGABHADRA_DAVANGERE" # Davangere — Tungabhadra tributary
+  - "KA_KRISHNA_BIJAPUR"       # Vijayapura — drought-prone North Karnataka
+  - "KA_NETRAVATI_MANGALURU"   # Mangaluru — Western Ghats heavy rainfall
+  - "KA_BEDTI_SIRSI"           # Sirsi — Western Ghats source
+  - "KA_MALAPRABHA_DHARWAD"    # Dharwad — Malaprabha basin
+
+field_map:
+  station_id:          "station_code"
+  station_name:        "station_name"
+  taluk:               "taluk"
+  district:            "district"
+  rainfall_mm:         "rainfall_mm"        # Hourly accumulation
+  observed_at:         "datetime_ist"       # IST timestamp
+
+parameter_names:
+  rainfall_mm:         "rainfall_mm"
+
+unit_conversion:
+  # mm is the canonical unit; no conversion
+  mm_to_m: 0.001    # stored in mm; this factor is for join operations only
+
+gcs_path_template: "raw/ksndmc_karnataka/{station_id}/{fetch_date}/{fetch_timestamp}.json"

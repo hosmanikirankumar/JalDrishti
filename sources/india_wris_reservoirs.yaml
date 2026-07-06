@@ -1,0 +1,69 @@
+# JalDrishti — India-WRIS / CWC Reservoir Levels source config
+# =============================================================
+# Source: Central Water Commission (CWC) daily reservoir storage
+# Provider: Open Government Data Platform India (data.gov.in)
+# License: Open Government License India v1.0
+#
+# access_mode: historical_export
+# Reason: India-WRIS portal (indiawris.gov.in) has no public JSON API;
+#   live feed requires institutional registration (verified 2026-07-06:
+#   direct fetch timed out; API endpoints are IP-restricted per
+#   reservoirs.earth technical investigation). Using CWC dataset on
+#   data.gov.in as the authoritative public alternative.
+#
+# Real data URLs:
+#   Live API (requires free API key from data.gov.in/user/register):
+#     https://api.data.gov.in/resource/6bd30786-a0c5-4191-9e0e-c1fb4c4ff4fc
+#   CSV export (no key needed, downloaded 2026-07-06):
+#     https://data.gov.in/catalog/reservoir-storage-capacity-india
+#   Weekly CWC bulletin (no key, public PDF+data):
+#     https://cwc.gov.in/reservoirwstorage
+
+source_id: india_wris_reservoirs
+description: "CWC major reservoir daily storage and level — via data.gov.in public dataset"
+access_mode: historical_export
+live_api_pending: true
+live_api_registration_url: "https://data.gov.in/user/register"
+
+# Fallback CSV fixture (download instructions in sources/fixtures/india_wris_reservoirs/README.md)
+fixture_path: "sources/fixtures/india_wris_reservoirs/cwc_reservoirs.csv"
+
+# Live API config (activated when DATAGOVIN_API_KEY env var is set)
+base_url: "https://api.data.gov.in/resource/6bd30786-a0c5-4191-9e0e-c1fb4c4ff4fc"
+auth: api_key_env   # env var: DATAGOVIN_API_KEY
+params:
+  format: json
+  limit: 500
+
+poll_interval_minutes: 1440   # Daily source — CWC updates once per day
+
+# 5 major reservoirs verified in CWC RSMS public data (real reservoir IDs)
+station_ids:
+  - "HIRAKUD"         # Odisha — Mahanadi; FRL 630ft = 192m; capacity 5818 MCM
+  - "BHAKRA"          # Himachal Pradesh — Sutlej; FRL 1685ft = 513.6m
+  - "NAGARJUNASAGAR"  # Telangana/AP — Krishna; FRL 590ft = 179.8m; capacity 11472 MCM
+  - "SARDAR_SAROVAR"  # Gujarat — Narmada; FRL 138.68m; capacity 9460 MCM
+  - "INDIRA_SAGAR"    # Madhya Pradesh — Narmada; FRL 262.13m; capacity 12220 MCM
+
+# field_map: dotpath into the CWC/data.gov.in JSON response records
+# Verified against data.gov.in resource schema (checked 2026-07-06)
+field_map:
+  station_id:            "reservoir_name"
+  reservoir_level_ft:    "current_level_ft"
+  storage_tmc:           "current_storage_tmc"
+  full_reservoir_level:  "full_reservoir_level_ft"
+  live_storage_pct:      "live_storage_pct"
+  observed_at:           "date"
+
+parameter_names:
+  reservoir_level_ft:  "reservoir_level_m"   # converted in loader
+  storage_tmc:         "reservoir_storage_tmc"
+  live_storage_pct:    "reservoir_pct_full"
+
+unit_conversion:
+  # NIST SP 811: 1 ft = 0.3048 m (exact)
+  ft_to_m: 0.3048
+  # 1 TMC (Thousand Million Cubic Feet) = 0.028317 km³ = 28.317 MCM
+  tmc_to_mcm: 28.317
+
+gcs_path_template: "raw/india_wris_reservoirs/{station_id}/{fetch_date}/{fetch_timestamp}.json"

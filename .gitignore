@@ -1,0 +1,66 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Binary / Executables / Build tools
+*.exe
+.bin/
+.terraform/
+
+# Large workspace files / Compiled assets
+visual
+tests/test_muddy_water.jpg
+
+# Instructions / Prompt files
+*Prompts.md
+docs/*Prompts.md
+03_Phase_Wise_Build_Prompts.md
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nosenv/
+.pytest_cache/
+.mypy_cache/
+.unittest_run/
+.system_generated/
+*.log
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Frontend Node modules and builds
+node_modules/
+dist-frontend/
+.next/
+out/
+build-frontend/
+.svelte-kit/
+.astro/
+frontend/dist/
+
+# Local configuration / credentials
+GOOGLE_APPLICATION_CREDENTIALS
+*.json
+!manifest.json
+!plugin.json
+!skills.json
+!package.json
+!tsconfig.json
+!*.yaml
+!*.yml
+!*.tf
+!*.md
+
+# Temporary media / uploads fallback
+scratch/
+uploads/
+.tempmediaStorage/

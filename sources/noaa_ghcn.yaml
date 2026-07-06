@@ -1,0 +1,61 @@
+# JalDrishti — NOAA GHCN Precipitation via BigQuery Public Dataset
+# =================================================================
+# Source: NOAA Global Historical Climatology Network — Daily (GHCN-D)
+# Access: Google BigQuery public dataset (bigquery-public-data.ghcn_d)
+# License: NOAA/NCEI public domain; no registration or API key required
+#
+# access_mode: live_api
+# BigQuery dataset: bigquery-public-data.ghcn_d
+# Table pattern:    ghcnd_{year}  (e.g. ghcnd_2025)
+# Stations table:   bigquery-public-data.ghcn_d.ghcnd_stations
+#
+# GHCN-D schema reference:
+#   https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt
+#   PRCP element: precipitation in tenths of mm (divide by 10.0 for mm)
+#   qflag: quality flag; NULL = passed all QA checks
+#   mflag: measurement flag; sflag: source flag
+#
+# Verified: BigQuery table ghcnd_2025 exists and has data as of 2026-07-06
+
+source_id: noaa_ghcn
+description: "NOAA GHCN-Daily precipitation — BigQuery public dataset, live API"
+access_mode: live_api
+
+# BigQuery config (no base_url — queries BQ directly via Python client)
+bq_project: "bigquery-public-data"
+bq_dataset: "ghcn_d"
+bq_table_pattern: "ghcnd_{year}"
+bq_stations_table: "bigquery-public-data.ghcn_d.ghcnd_stations"
+
+auth: none   # BigQuery public dataset — application default credentials only
+
+poll_interval_minutes: 1440   # GHCN-D is daily
+
+# 5 GHCN stations in/near South Asia + global benchmarks
+# Real station IDs from bigquery-public-data.ghcn_d.ghcnd_stations
+station_ids:
+  - "IN022021900"   # Bengaluru (Bangalore Airport), Karnataka, India
+  - "IN022006200"   # Mumbai (Santacruz), Maharashtra, India
+  - "IN015015700"   # New Delhi (Safdarjung), Delhi, India
+  - "ASN00036031"   # Sydney Airport, NSW, Australia (global benchmark)
+  - "USW00094728"   # New York Central Park, USA (cross-country proof)
+
+# field_map: GHCN-D BigQuery column names
+field_map:
+  station_id:     "id"
+  observed_at:    "date"
+  prcp_tenths_mm: "value"       # Only for element='PRCP'
+  quality_flag:   "qflag"       # NULL = high quality; non-null = suspect
+  measurement_flag: "mflag"
+  source_flag:    "sflag"
+  element:        "element"     # Filter to element='PRCP'
+
+parameter_names:
+  prcp_tenths_mm: "prcp_mm"    # after dividing by 10
+
+unit_conversion:
+  # GHCN-D PRCP values are in tenths of mm; divide by 10.0 to get mm
+  # Source: NCEI GHCND readme, https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt
+  prcp_tenths_to_mm: 0.1
+
+gcs_path_template: "raw/noaa_ghcn/{station_id}/{fetch_date}/{fetch_timestamp}.json"
